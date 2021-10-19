@@ -26,104 +26,13 @@ Download the MiBioGen_QmbQTL_summary_genus.zip (35.0 GB) zip file from the websi
 
 ### Step 2: Survey of genes associated with bacterial genera
 
-`
-library("biomaRt")
-library("data.table")
-library("dplyr")
+Using the "biomaRt" package (https://bioconductor.org/packages/release/bioc/html/biomaRt.html), one is able to acquire the ensemble gene IDs (ENSG) from reference SNP cluster IDs (rsIDs). This was looped for all the SNPs found under txt file (https://molgenis26.gcc.rug.nl/downloads/MiBioGen/MBG.allHits.p1e4.txt) that include all the variants under a p-value under 1E-4 for all bacterial categorical taxonomies. We then use a table from which we are able to convert ENSGs to gene names.
 
-gm_all_hits_p1e4 <- fread("/Volumes/T7Touch/NIHSummer2021/Code/HostGenesRelatingToGM/MBG.allHits.p1e4.txt",header=T,sep="\t")
-ensg_to_name_table <- fread("/Volumes/T7Touch/NIHSummer2021/Code/HostGenesRelatingToGM/genIdsFromHugo.txt",header=T,sep="\t" )
+The final output is a table of all identified gene names for the microbiome with the gene name's corresponding frequency among gut microbiome variant top hits.
 
-mart.snp <- useMart(biomart = "ENSEMBL_MART_ENSEMBL", dataset = "hsapiens_gene_ensembl", host = "grch37.ensembl.org")
+If we only want to look the the most specified level of taxonomy provided by this dataset, genus, then we can isolate the gene names and frequencies for solely this hierarchy of taxonomy.
 
-getENSG <- function(rs, mart) {
-  print(rs)
-  #results <- getBM(attributes = c("chromosome_name", "start_position","end_position","ensembl_gene_id"),filters = 'chromosome_name',values = rs, mart = mart)
-  results <- getBM(attributes = c("chromosome_name", "start_position","end_position","ensembl_gene_id"), filters = "", values = "", mart, curl = NULL,
-                   checkFilters = TRUE, verbose = FALSE, uniqueRows = TRUE, bmHeader = FALSE,
-                   quote = "\"", useCache = TRUE)
-  return(results)
-}
-#using just the original ~60k ensgs that come from one rsID as the same ensgs are generated for each anyway? <- YES THIS IS TRUE,tested it, i get the same #of ensgs per snp with this method and original method of getting the ini_results for every snp
-ini_results <- getENSG("rs182549", mart.snp) #get table of all ENSGs that come from thiis rsID
-
-count <- 0
-indicies_toremove <- c()
-for (k in 1:nrow(gm_all_hits_p1e4)) {
-  rsID <- gm_all_hits_p1e4$rsID[k]
-  bp <- gm_all_hits_p1e4$bp[k]
-  chrom <- gm_all_hits_p1e4$chr[k]
-  
-  #ini_results <- getENSG(rsID, mart.snp) #get table of all ENSGs that come from thiis rsID
-  sub_results <- ini_results[ini_results$chromosome_name == chrom, ]
-  
-  nrow_sub_results <- nrow(sub_results)
-  matches <- 0
-  firstmatch <- NULL
-  list_inCaseMoreThanOneENSGMatch <- c()
-  
-  for (i in 1:nrow(sub_results)){
-    if (between(bp, sub_results$start_position[i], sub_results$end_position[i]) == FALSE){
-    } else if ((between(bp, sub_results$start_position[i], sub_results$end_position[i]) == TRUE) && !(matches > 1) ){
-      #print(sub_results$ensembl_gene_id[i])
-      firstmatch <- sub_results$ensembl_gene_id[i]
-      list_inCaseMoreThanOneENSGMatch <- c(list_inCaseMoreThanOneENSGMatch, firstmatch) #include it in the list just in case
-      matches <- matches + 1
-    } else if ((between(bp, sub_results$start_position[i], sub_results$end_position[i]) == TRUE) && matches > 1) { #if more than 1 match, make a list
-      list_inCaseMoreThanOneENSGMatch <- c(list_inCaseMoreThanOneENSGMatch, sub_results$ensembl_gene_id[i])
-      matches <- matches + 1
-    }
-  }
-  
-  if (is.null(firstmatch)) {
-    #gm_all_hits_p1e4 <- gm_all_hits_p1e4[-c(k),]
-    indicies_toremove <- c(indicies_toremove, k)
-  } else {
-
-    #by this time we either have 1 match ensg or a list of ensg, append to gm_all_hits_p1e4 either way
-    if (matches > 1){
-      gm_all_hits_p1e4$ENSG[k] <- toString(list_inCaseMoreThanOneENSGMatch)
-    } else {
-      gm_all_hits_p1e4$ENSG[k] <- firstmatch
-    }
-    
-    print(paste(matches, "out of", nrow_sub_results, "ENSG start and end positions included",paste(chrom, ":", bp,sep="")))
-    
-    #now ensgs have been added to their corresponding rows, now delete this row if firstmatch is NULL
-    
-  #if ENSG not null, proceed to add column their gene names as well
-    genename <- ensg_to_name_table[which(ensg_to_name_table$`Ensembl Gene ID` == firstmatch), ]$`Approved Symbol`
-    
-    if (is.null(genename) || length(genename) == 0) { #if no gene name found, just delete the SNP
-      #gm_all_hits_p1e4 <- gm_all_hits_p1e4[-c(k),]
-      indicies_toremove <- c(indicies_toremove, k)
-    } else { #else add the genename
-      ENSGs <- list_inCaseMoreThanOneENSGMatch
-      geneList <- c()
-      if (matches > 1){ #if several ensg matches, loop it, more genenames in addition to one coming from first match
-        for (j in ENSGs){
-          name2 <- ensg_to_name_table[which(ensg_to_name_table$`Ensembl Gene ID` == j), ]$`Approved Symbol`
-          if (is.null(name2)) {
-            name2 <- "NA"
-          }
-          geneList <- c(geneList, name2)
-        }
-        gm_all_hits_p1e4$gene_name[k] <- toString(geneList)
-        
-      } else if (matches == 1) {#if one, the genename is just form the firstmatch
-        gm_all_hits_p1e4$gene_name[k] <- genename
-      }
-    }
-  }
-  
-  
-  count <- count + 1
-  print(count)
-  
-  #but now as you delete table, you have fewer indices, and once it tries to get past it, it will be NA, so keep a table a list of which rows you delete instead and print that
-}
-#this function will ignore rsID as it only uses bp and chrom to find ENSG
-write.table(gm_all_hits_p1e4[-indicies_toremove, ], file = "/Volumes/T7Touch/NIHSummer2021/Code/HostGenesRelatingToGM/allKnownGenesRelatedToGM_final2.txt", quote = F, row.names = F, sep = "\t")`
+From these operations, we take on gene burden analysis and look for any overlapping genes we find to be associated to PD or QTL's of PD later on.
 
 ### Step 3: Quality control procedures
 
