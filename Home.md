@@ -22,6 +22,8 @@ Over the past decade, findings emphasizing the importance and impact of the gut 
 
 ### Step 1: Selection of summary statistics representative of bacterial genera
 
+Download the MiBioGen_QmbQTL_summary_genus.zip (35.0 GB) zip file from the website https://mibiogen.gcc.rug.nl. You can reference Kurilshikov, et al. 2021 (https://doi.org/10.1038/s41588-020-00763-1) for more information on data acquisition of this publicly available GWAS summary statistics for mbQTLs.
+
 ### Step 2: Survey of genes associated with bacterial genera
 
 ### Step 3: Quality control procedures
