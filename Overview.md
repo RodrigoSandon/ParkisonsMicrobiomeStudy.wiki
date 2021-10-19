@@ -26,7 +26,8 @@ Download the MiBioGen_QmbQTL_summary_genus.zip (35.0 GB) zip file from the websi
 
 ### Step 2: Survey of genes associated with bacterial genera
 
-`library("biomaRt")
+`
+library("biomaRt")
 library("data.table")
 library("dplyr")
 
