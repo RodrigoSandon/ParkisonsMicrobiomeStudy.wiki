@@ -28,11 +28,7 @@ Download the MiBioGen_QmbQTL_summary_genus.zip (35.0 GB) zip file from the websi
 
 Using the "biomaRt" package (https://bioconductor.org/packages/release/bioc/html/biomaRt.html), one is able to acquire the ensemble gene IDs (ENSG) from reference SNP cluster IDs (rsIDs). This was looped for all the SNPs found under txt file (https://molgenis26.gcc.rug.nl/downloads/MiBioGen/MBG.allHits.p1e4.txt) that include all the variants under a p-value under 1E-4 for all bacterial categorical taxonomies. We then use a table from which we are able to convert ENSGs to gene names.
 
-The final output is a table of all identified gene names for the microbiome with the gene name's corresponding frequency among gut microbiome variant top hits.
-
-If we only want to look the the most specified level of taxonomy provided by this dataset, genus, then we can isolate the gene names and frequencies for solely this hierarchy of taxonomy.
-
-From these operations, we take on gene burden analysis and look for any overlapping genes we find to be associated to PD or QTL's of PD later on.
+The final output is a table of all identified gene names for the microbiome with the gene name's corresponding frequency among gut microbiome variant top hits. If we only want to look the the most specified level of taxonomy provided by this dataset, genus, then we can isolate the gene names and frequencies for solely this hierarchy of taxonomy. From these operations, we take on gene burden analysis and look for any overlapping genes we find to be associated to PD or QTL's of PD later on.
 
 ### Step 3: Quality control procedures
 
