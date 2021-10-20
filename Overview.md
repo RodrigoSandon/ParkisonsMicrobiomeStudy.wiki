@@ -651,3 +651,67 @@ bacsMRQTLs_pdMRQTLs_mergeFDR(bac_mrqtlfolder_paths,pd_mrqtl_root_path,results_ro
 ### Step 7: Linkage disequilibrium score regression
 
 LD score regression (LDSR) was used to identify potential confounding associations for SNPs associated with the abundance of bacterial genera (p < X). LD SCore (LDSC) v1.0.1 (https://github.com/bulik/ldsc) was used to compute narrow-sense heritability estimates and genetic correlation with PD risk for each bacterial genus of interest. (25642630). Summary statistics from the MiBioGen International Consortium were filtered for SNPs present in the HapMap 3 dataset using the munge_sumstats.py script provided by LDSC v1.0.1 (20811451). LDSR analysis was then performed using summary statistics from  119 bacterial genera and pairwise correlation matrices calculated from the 1000 Genomes phase 3 European datasetsummary statistics using the ldsc.py script. As inputs to the “--ref-ld-chr” and “--w-ld-chr” functions, we used LD scores computed using the 1000 Genomes Project Consortium found in the the file “eur_w_ld_chr” from https://data.broadinstitute.org/alkesgroup/LDSCORE (264322450). Bacterial genera with atrgP < 0.05 were considered to have a significant correlation with PD cases.
+
+```
+library("data.table")
+library("dplyr")
+library("tidyr")
+library("plyr")
+#install.packages("rjson")
+library("rjson")
+
+#CSV to text PD sum stats
+PD_sumstats = "/Volumes/T7Touch/NIHSummer2021/Data/EuropeanParkinsons/nalls_dataset_formatted.csv"
+PD <- fread(PD_sumstats, header = T)
+
+write.table(PD, file = "/Volumes/T7Touch/NIHSummer2021/Data/EuropeanParkinsons/nalls_dataset_formatted.txt", sep = "\t",
+            row.names = FALSE, quote = FALSE)
+
+#CSV to text BAC sum stats
+
+MB_sumstats = "/Volumes/T7Touch/NIHSummer2021/Data/EuropeanParkinsons/bacEx_datasetFormatted.csv"
+MB <- fread(MB_sumstats, header = T)
+
+write.table(MB, file = "/Volumes/T7Touch/NIHSummer2021/Data/EuropeanParkinsons/bacEx_datasetFormatted.txt", sep = "\t",
+            row.names = FALSE, quote = FALSE)
+
+#Need to use unpruned ones, I forgot
+
+MB_sumstats = "/Volumes/T7Touch/NIHSummer2021/Data/EuropeanParkinsons/bacExample_dataset_formatted.csv"
+MB <- fread(MB_sumstats, header = T)
+
+write.table(MB, file = "/Volumes/T7Touch/NIHSummer2021/Data/EuropeanParkinsons/bacExample_dataset_formatted.txt", sep = "\t",
+            row.names = FALSE, quote = FALSE)
+
+#Formatting the PD sums stats file -META5 this time
+
+meta5 <- fread("/Volumes/T7Touch/NIHSummer2021/Code/Colocolization/META5_all_with_rsid.tab",header=T,sep="\t")
+#Format for munge
+meta5_sub <- meta5[,c("rsID","Allele1","Allele2","Effect","P-value")]
+meta5_sub$Allele1 <- toupper(meta5_sub$Allele1)
+meta5_sub$Allele2 <- toupper(meta5_sub$Allele2)
+meta5_sub$N <- 28568
+
+colnames(meta5_sub) <- c("SNP","A1","A2","beta","P-value","N")
+meta5_sub$ignoreForNow <- qnorm(meta5_sub$`P-value`/2)
+
+write.table(meta5_sub, file = "/Volumes/T7Touch/NIHSummer2021/Code/LDSC_analysis2/reformatted2_META5_all_with_rsid.txt", sep = " ",
+            row.names = FALSE, quote = FALSE)
+
+#MUNGE
+
+#./munge_sumstats.py \
+#--sumstats /Volumes/T7Touch/NIHSummer2021/Code/LDSC_analysis2/reformatted2_META5_all_with_rsid.txt \
+#--out /Volumes/T7Touch/NIHSummer2021/Code/LDSC_analysis2/munged_META5_all_with_rsid \
+#--merge-alleles /Volumes/T7Touch/NIHSummer2021/Data/LDSR_analysis/ldsc/w_hm3.snplist
+
+#RUN LDSC:
+  
+#gzip -k filename
+
+
+#Formatting the PD sums stats file -nalls this time
+
+old_ldscPD
+
+```
