@@ -575,6 +575,79 @@ This method proposes five hypotheses in which SNP regions could be responsible f
 
 ### Step 6: Mendelian randomization quantitative trait loci analysis
 
+```
+library("dplyr")
+library("data.table")
+library("stringr")
+#install.packages("jjb")
+library("jjb")
+##############################################################################################################################
+
+bac_mrqtlfolder_paths <- c()
+bac_mrqtlfolder_paths <-c(bac_mrqtlfolder_paths,"/Volumes/T7Touch/NIHSummer2021/Data/MR-QTL_bacteria/SMR_results_allo")
+bac_mrqtlfolder_paths <-c(bac_mrqtlfolder_paths,"/Volumes/T7Touch/NIHSummer2021/Data/MR-QTL_bacteria/SMR_results_CS") #list of dir for msmr for each bac
+
+pd_mrqtl_path_root_path <- "/Volumes/T7Touch/NIHSummer2021/Data/MR-QTL_bacteria/MR_QTL/"
+
+results_rootpath <- "/Volumes/T7Touch/NIHSummer2021/Data/MR-QTL_bacteria/results3/"
+
+dir.create(results_rootpath)
+
+bacsMRQTLs_pdMRQTLs_mergeFDR <- function(bac_mrqtlfolder_paths,pd_mrqtl_root_path,results_rootpath) {
+  for (i in bac_mrqtlfolder_paths){
+    bac_mrqtls <- list.files(path=bac_mrqtlfolder_paths, pattern="*.msmr", full.names = TRUE, recursive = FALSE)
+    nameBac <- str_split(str_split(i, "/", n = Inf, simplify = TRUE)[[7]], "_", n = Inf, simplify = TRUE)[[3]]
+    #print(paste("Working on",nameBac))
+    
+    dir.create(paste(results_rootpath,nameBac,"_PDmerged",sep=""))
+    for (k in bac_mrqtls) { #going through each .msmr file
+      #example name: /Volumes/T7Touch/NIHSummer2021/Data/MR-QTL_bacteria/SMR_results_CS/CS_chromatin_blood_Bryois_SMR_allChrs.msmr
+      subMRQTL_name <- str_replace(str_split(k, "/", n = Inf, simplify = TRUE)[[8]], paste(nameBac,"_",sep=""),"")
+      
+      pdMRQTL_filepath <- paste(pd_mrqtl_path_root_path,"PD_",subMRQTL_name,sep="") #so i dont need to loop through file system as I can make the name of the mrQTL file for pd
+      #print(paste("MRQTL focused on:",pdMRQTL_filepath))
+      
+      #possibleError <- tryCatch(fread(pdMRQTL_filepath, header=T, sep="\t"), error=function(e) {next}) 
+      if (file.exists(pdMRQTL_filepath) == T) {
+        #REAL WORK
+        bac_mrqtl <- fread(k, header=T, sep="\t")
+        pd_mrqtl <- fread(pdMRQTL_filepath, header=T, sep="\t") #now have both csvs opened
+        
+        #/Volumes/T7Touch/NIHSummer2021/Data/MR-QTL_bacteria/MR_QTL/PD_chromatin_blood_Bryois_SMR_allChrs.msmr
+        nameofMRQTL <- str_replace(paste(nameBac,"_",subMRQTL_name,sep=""),".msmr","")
+        
+        newdf <- merge(bac_mrqtl,pd_mrqtl,by="topSNP") #merging w/ mrqtl
+        #new dir for just this mrqtl cuz will have p filtered and p unfiltered results
+        
+        dir.create(paste(results_rootpath,nameBac,"_PDmerged","/",nameofMRQTL,sep=""))
+        
+        write.table(newdf,paste(results_rootpath,nameBac,"_PDmerged/",nameofMRQTL,"/","FDR_",nameofMRQTL,".csv",sep=""),quote=F,row.names=F,sep=",")
+        
+        #do some p_SMR filtering
+        #newdf$P_fdr_bac <- p.adjust(newdf$`p_SMR_multi.x`, method = "fdr")
+        #newdf$P_fdr_pd <- p.adjust(newdf$`p_SMR_multti.y`, method = "fdr")
+        #hits1 <- newdf[newdf$P_fdr_bac < 0.05, ]
+        #hits2 <- hits1[hits1$P_fdr_pd < 0.05, ]
+        #alpha <- 0.05
+        #hits1 <- newdf[newdf$`p_SMR_multi.x` < alpha, ]
+        #hits2 <- hits1[hits1$`p_SMR_multi.y` < alpha, ]
+        
+        print(paste(nameofMRQTL,"N Rows for MRQTL after p filtering:",nrow(hits2)))
+        if (nrow(hits2) > 0) {
+          print("##########HIT###########")
+        }
+        
+        write.table(hits2,paste(results_rootpath,nameBac,"_PDmerged/",nameofMRQTL,"/",toString(alpha),"_filtered_",nameofMRQTL,".csv",sep=""),quote=F,row.names=F,sep=",")
+        
+      }
+    }
+  }
+}
+
+bacsMRQTLs_pdMRQTLs_mergeFDR(bac_mrqtlfolder_paths,pd_mrqtl_root_path,results_rootpath)
+
+```
+
 ### Step 7: Linkage disequilibrium score regression
 
 LD score regression (LDSR) was used to identify potential confounding associations for SNPs associated with the abundance of bacterial genera (p < X). LD SCore (LDSC) v1.0.1 (https://github.com/bulik/ldsc) was used to compute narrow-sense heritability estimates and genetic correlation with PD risk for each bacterial genus of interest. (25642630). Summary statistics from the MiBioGen International Consortium were filtered for SNPs present in the HapMap 3 dataset using the munge_sumstats.py script provided by LDSC v1.0.1 (20811451). LDSR analysis was then performed using summary statistics from  119 bacterial genera and pairwise correlation matrices calculated from the 1000 Genomes phase 3 European datasetsummary statistics using the ldsc.py script. As inputs to the “--ref-ld-chr” and “--w-ld-chr” functions, we used LD scores computed using the 1000 Genomes Project Consortium found in the the file “eur_w_ld_chr” from https://data.broadinstitute.org/alkesgroup/LDSCORE (264322450). Bacterial genera with atrgP < 0.05 were considered to have a significant correlation with PD cases.
